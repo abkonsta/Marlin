@@ -175,7 +175,7 @@
     #if FAN_KICKSTART_TIME
       // Return the kickstart-adjusted PWM value for the target speed.
       uint8_t kick_out(const millis_t &ms, const uint8_t target) {
-        if (target > FAN_OFF_PWM) {
+        if (pwm(target) > FAN_OFF_PWM) {
           const bool first_kick = kick_end_ms == 0 && TERN1(FAN_KICKSTART_LINEAR, target > prev_fan_speed);
           if (first_kick)
             kick_end_ms = next_millis(ms + TERN(FAN_KICKSTART_LINEAR, millis_t(FAN_KICKSTART_TIME) * (target - prev_fan_speed) / 255, FAN_KICKSTART_TIME));
@@ -220,7 +220,12 @@
       #if FAN_MIN_PWM != 0 || FAN_MAX_PWM != 255
         return target ? map(target, 1, 255, FAN_MIN_PWM, FAN_MAX_PWM) : FAN_OFF_PWM;
       #else
-        return target ?: FAN_OFF_PWM;
+        #ifdef FAN_FLOOR_PWM
+          if (target < FAN_CUTOFF_PWM) return FAN_OFF_PWM;
+          return _MAX(target, uint8_t(FAN_FLOOR_PWM));
+        #else
+          return target ?: FAN_OFF_PWM;
+        #endif
       #endif
     }
 
